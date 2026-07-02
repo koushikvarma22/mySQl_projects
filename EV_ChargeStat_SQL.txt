@@ -1,0 +1,407 @@
+mysql> CREATE DATABASE IF NOT EXISTS ev_charging_db;
+Query OK, 1 row affected (0.01 sec)
+
+mysql> 
+mysql> USE ev_charging_db;
+Database changed
+mysql> CREATE TABLE Charging_Stations (
+    ->     station_id INT AUTO_INCREMENT PRIMARY KEY,
+    ->     station_name VARCHAR(100) NOT NULL,
+    ->     location VARCHAR(100),
+    ->     total_ports INT
+    -> );
+Query OK, 0 rows affected (0.05 sec)
+
+mysql> CREATE TABLE Charger_Types (
+    ->     charger_type_id INT AUTO_INCREMENT PRIMARY KEY,
+    ->     charger_name VARCHAR(50) NOT NULL
+    -> );
+Query OK, 0 rows affected (0.02 sec)
+
+mysql> CREATE TABLE Customers (
+    ->     customer_id INT AUTO_INCREMENT PRIMARY KEY,
+    ->     customer_name VARCHAR(100),
+    ->     email VARCHAR(100) UNIQUE,
+    ->     city VARCHAR(50),
+    ->     registration_date DATE
+    -> );
+Query OK, 0 rows affected (0.03 sec)
+
+mysql> CREATE TABLE Vehicles (
+    ->     vehicle_id INT AUTO_INCREMENT PRIMARY KEY,
+    ->     vehicle_name VARCHAR(100),
+    ->     battery_capacity DECIMAL(5,2),
+    ->     customer_id INT,
+    ->     charger_type_id INT,
+    -> 
+    ->     FOREIGN KEY (customer_id) REFERENCES Customers(customer_id),
+    ->     FOREIGN KEY (charger_type_id) REFERENCES Charger_Types(charger_type_id)
+    -> );
+Query OK, 0 rows affected (0.04 sec)
+
+mysql> CREATE TABLE Charging_Sessions (
+    ->     session_id INT AUTO_INCREMENT PRIMARY KEY,
+    ->     session_date DATE,
+    ->     customer_id INT,
+    ->     station_id INT,
+    -> 
+    ->     FOREIGN KEY (customer_id) REFERENCES Customers(customer_id),
+    ->     FOREIGN KEY (station_id) REFERENCES Charging_Stations(station_id)
+    -> );
+Query OK, 0 rows affected (0.03 sec)
+
+mysql> CREATE TABLE Session_Details (
+    ->     detail_id INT AUTO_INCREMENT PRIMARY KEY,
+    ->     session_id INT,
+    ->     vehicle_id INT,
+    ->     units_consumed DECIMAL(6,2),
+    ->     price_per_unit DECIMAL(6,2),
+    -> 
+    ->     FOREIGN KEY (session_id) REFERENCES Charging_Sessions(session_id),
+    ->     FOREIGN KEY (vehicle_id) REFERENCES Vehicles(vehicle_id)
+    -> );
+Query OK, 0 rows affected (0.03 sec)
+
+mysql> INSERT INTO Charging_Stations (station_name, location, total_ports) VALUES
+    -> ('GreenCharge Hub', 'Hyderabad', 12),
+    -> ('Volt Point', 'Bangalore', 10),
+    -> ('ChargeX', 'Chennai', 8),
+    -> ('EcoCharge Station', 'Mumbai', 15);
+Query OK, 4 rows affected (0.01 sec)
+Records: 4  Duplicates: 0  Warnings: 0
+
+mysql> INSERT INTO Charger_Types (charger_name) VALUES
+    -> ('AC Level 1'),
+    -> ('AC Level 2'),
+    -> ('DC Fast Charger'),
+    -> ('Super Charger');
+Query OK, 4 rows affected (0.00 sec)
+Records: 4  Duplicates: 0  Warnings: 0
+
+mysql> INSERT INTO Customers (customer_name, email, city, registration_date) VALUES
+    -> ('Rahul Sharma','rahul@gmail.com','Hyderabad','2023-01-15'),
+    -> ('Priya Reddy','priya@gmail.com','Bangalore','2023-02-20'),
+    -> ('Aman Verma','aman@gmail.com','Chennai','2023-03-18'),
+    -> ('Sneha Patel','sneha@gmail.com','Mumbai','2023-04-10');
+Query OK, 4 rows affected (0.01 sec)
+Records: 4  Duplicates: 0  Warnings: 0
+
+mysql> INSERT INTO Vehicles
+    -> (vehicle_name,battery_capacity,customer_id,charger_type_id)
+    -> VALUES
+    -> ('Tata Nexon EV',40.50,1,2),
+    -> ('MG ZS EV',50.30,2,3),
+    -> ('Mahindra XUV400',39.40,3,2),
+    -> ('BYD Atto 3',60.48,4,4);
+Query OK, 4 rows affected (0.01 sec)
+Records: 4  Duplicates: 0  Warnings: 0
+
+mysql> INSERT INTO Charging_Sessions
+    -> (session_date,customer_id,station_id)
+    -> VALUES
+    -> ('2023-05-10',1,1),
+    -> ('2023-05-15',2,2),
+    -> ('2023-06-01',3,3),
+    -> ('2023-06-18',4,4);
+Query OK, 4 rows affected (0.01 sec)
+Records: 4  Duplicates: 0  Warnings: 0
+
+mysql> INSERT INTO Session_Details
+    -> (session_id,vehicle_id,units_consumed,price_per_unit)
+    -> VALUES
+    -> (1,1,32.5,12.00),
+    -> (2,2,40.0,15.00),
+    -> (3,3,28.5,12.50),
+    -> (4,4,48.0,18.00);
+Query OK, 4 rows affected (0.01 sec)
+Records: 4  Duplicates: 0  Warnings: 0
+
+mysql> -- Level 1 (Beginner) Queries
+mysql> -- 1. List all charging stations with more than 10 charging ports.
+mysql> SELECT *
+    -> FROM Charging_Stations
+    -> WHERE total_ports > 10;
++------------+-------------------+-----------+-------------+
+| station_id | station_name      | location  | total_ports |
++------------+-------------------+-----------+-------------+
+|          1 | GreenCharge Hub   | Hyderabad |          12 |
+|          4 | EcoCharge Station | Mumbai    |          15 |
++------------+-------------------+-----------+-------------+
+2 rows in set (0.00 sec)
+
+mysql> 
+mysql> 
+mysql> -- 2. Find the email address of Rahul Sharma.
+mysql> SELECT email
+    -> FROM Customers
+    -> WHERE customer_name = 'Rahul Sharma';
++-----------------+
+| email           |
++-----------------+
+| rahul@gmail.com |
++-----------------+
+1 row in set (0.00 sec)
+
+mysql> 
+mysql> 
+mysql> -- 3. Display all vehicles that use the DC Fast Charger.
+mysql> SELECT v.*
+    -> FROM Vehicles v
+    -> JOIN Charger_Types ct
+    -> ON v.charger_type_id = ct.charger_type_id
+    -> WHERE ct.charger_name = 'DC Fast Charger';
++------------+--------------+------------------+-------------+-----------------+
+| vehicle_id | vehicle_name | battery_capacity | customer_id | charger_type_id |
++------------+--------------+------------------+-------------+-----------------+
+|          2 | MG ZS EV     |            50.30 |           2 |               3 |
++------------+--------------+------------------+-------------+-----------------+
+1 row in set (0.00 sec)
+
+mysql> 
+mysql> 
+mysql> -- 4. List all charger types alphabetically.
+mysql> SELECT charger_name
+    -> FROM Charger_Types
+    -> ORDER BY charger_name ASC;
++-----------------+
+| charger_name    |
++-----------------+
+| AC Level 1      |
+| AC Level 2      |
+| DC Fast Charger |
+| Super Charger   |
++-----------------+
+4 rows in set (0.00 sec)
+
+mysql> 
+mysql> 
+mysql> -- 5. Count how many customers are from Hyderabad.
+mysql> SELECT COUNT(*) AS Total_Customers
+    -> FROM Customers
+    -> WHERE city = 'Hyderabad';
++-----------------+
+| Total_Customers |
++-----------------+
+|               1 |
++-----------------+
+1 row in set (0.00 sec)
+
+mysql> 
+mysql> 
+mysql> -- 6. Show the vehicle with the highest battery capacity.
+mysql> SELECT *
+    -> FROM Vehicles
+    -> ORDER BY battery_capacity DESC
+    -> LIMIT 1;
++------------+--------------+------------------+-------------+-----------------+
+| vehicle_id | vehicle_name | battery_capacity | customer_id | charger_type_id |
++------------+--------------+------------------+-------------+-----------------+
+|          4 | BYD Atto 3   |            60.48 |           4 |               4 |
++------------+--------------+------------------+-------------+-----------------+
+1 row in set (0.00 sec)
+
+mysql> -- Level 2 (Intermediate) Queries
+mysql> -- 1. List vehicle names with their charger type.
+mysql> SELECT
+    ->     v.vehicle_name,
+    ->     ct.charger_name
+    -> FROM Vehicles v
+    -> JOIN Charger_Types ct
+    -> ON v.charger_type_id = ct.charger_type_id;
++-----------------+-----------------+
+| vehicle_name    | charger_name    |
++-----------------+-----------------+
+| Tata Nexon EV   | AC Level 2      |
+| MG ZS EV        | DC Fast Charger |
+| Mahindra XUV400 | AC Level 2      |
+| BYD Atto 3      | Super Charger   |
++-----------------+-----------------+
+4 rows in set (0.00 sec)
+
+mysql> -- 2. Calculate the total amount spent by Rahul Sharma on charging.
+mysql> SELECT
+    ->     c.customer_name,
+    ->     SUM(sd.units_consumed * sd.price_per_unit) AS Total_Amount_Spent
+    -> FROM Customers c
+    -> JOIN Charging_Sessions cs
+    -> ON c.customer_id = cs.customer_id
+    -> JOIN Session_Details sd
+    -> ON cs.session_id = sd.session_id
+    -> WHERE c.customer_name = 'Rahul Sharma'
+    -> GROUP BY c.customer_name;
++---------------+--------------------+
+| customer_name | Total_Amount_Spent |
++---------------+--------------------+
+| Rahul Sharma  |           390.0000 |
++---------------+--------------------+
+1 row in set (0.00 sec)
+
+mysql> -- 3. Find the charging station with the highest number of ports.
+mysql> SELECT *
+    -> FROM Charging_Stations
+    -> ORDER BY total_ports DESC
+    -> LIMIT 1;
++------------+-------------------+----------+-------------+
+| station_id | station_name      | location | total_ports |
++------------+-------------------+----------+-------------+
+|          4 | EcoCharge Station | Mumbai   |          15 |
++------------+-------------------+----------+-------------+
+1 row in set (0.00 sec)
+
+mysql> -- 4. Display all charging sessions in May 2023.
+mysql> SELECT *
+    -> FROM Charging_Sessions
+    -> WHERE session_date BETWEEN '2023-05-01' AND '2023-05-31';
++------------+--------------+-------------+------------+
+| session_id | session_date | customer_id | station_id |
++------------+--------------+-------------+------------+
+|          1 | 2023-05-10   |           1 |          1 |
+|          2 | 2023-05-15   |           2 |          2 |
++------------+--------------+-------------+------------+
+2 rows in set (0.00 sec)
+
+mysql> -- 5. List vehicles that have never been charged.
+mysql> SELECT
+    ->     v.vehicle_id,
+    ->     v.vehicle_name
+    -> FROM Vehicles v
+    -> LEFT JOIN Session_Details sd
+    -> ON v.vehicle_id = sd.vehicle_id
+    -> WHERE sd.vehicle_id IS NULL;
+Empty set (0.00 sec)
+
+mysql> -- 6. Calculate the total electricity units consumed at each charging station.
+mysql> SELECT
+    ->     cs.station_name,
+    ->     SUM(sd.units_consumed) AS Total_Units_Consumed
+    -> FROM Charging_Stations cs
+    -> JOIN Charging_Sessions s
+    -> ON cs.station_id = s.station_id
+    -> JOIN Session_Details sd
+    -> ON s.session_id = sd.session_id
+    -> GROUP BY cs.station_id, cs.station_name;
++-------------------+----------------------+
+| station_name      | Total_Units_Consumed |
++-------------------+----------------------+
+| GreenCharge Hub   |                32.50 |
+| Volt Point        |                40.00 |
+| ChargeX           |                28.50 |
+| EcoCharge Station |                48.00 |
++-------------------+----------------------+
+4 rows in set (0.00 sec)
+
+mysql> -- Level 3 (Advanced) Queries
+mysql> -- 1. Find the customer with the highest number of charging sessions.
+mysql> SELECT
+    ->     c.customer_name,
+    ->     COUNT(cs.session_id) AS Total_Sessions
+    -> FROM Customers c
+    -> JOIN Charging_Sessions cs
+    -> ON c.customer_id = cs.customer_id
+    -> GROUP BY c.customer_id, c.customer_name
+    -> ORDER BY Total_Sessions DESC
+    -> LIMIT 1;
++---------------+----------------+
+| customer_name | Total_Sessions |
++---------------+----------------+
+| Rahul Sharma  |              1 |
++---------------+----------------+
+1 row in set (0.00 sec)
+
+mysql> -- 2. Display charger types with an average charging cost greater than ₹500.
+mysql> SELECT
+    ->     ct.charger_name,
+    ->     AVG(sd.units_consumed * sd.price_per_unit) AS Average_Charging_Cost
+    -> FROM Charger_Types ct
+    -> JOIN Vehicles v
+    -> ON ct.charger_type_id = v.charger_type_id
+    -> JOIN Session_Details sd
+    -> ON v.vehicle_id = sd.vehicle_id
+    -> GROUP BY ct.charger_type_id, ct.charger_name
+    -> HAVING AVG(sd.units_consumed * sd.price_per_unit) > 500;
++-----------------+-----------------------+
+| charger_name    | Average_Charging_Cost |
++-----------------+-----------------------+
+| DC Fast Charger |          600.00000000 |
+| Super Charger   |          864.00000000 |
++-----------------+-----------------------+
+2 rows in set (0.00 sec)
+
+mysql> -- 3. Find the most frequently charged vehicle.
+mysql> SELECT
+    ->     v.vehicle_name,
+    ->     COUNT(sd.vehicle_id) AS Total_Charging_Sessions
+    -> FROM Vehicles v
+    -> JOIN Session_Details sd
+    -> ON v.vehicle_id = sd.vehicle_id
+    -> GROUP BY v.vehicle_id, v.vehicle_name
+    -> ORDER BY Total_Charging_Sessions DESC
+    -> LIMIT 1;
++---------------+-------------------------+
+| vehicle_name  | Total_Charging_Sessions |
++---------------+-------------------------+
+| Tata Nexon EV |                       1 |
++---------------+-------------------------+
+1 row in set (0.00 sec)
+
+mysql> -- 4. List customers who have not used any charging station in the last six months.
+mysql> SELECT
+    ->     c.customer_id,
+    ->     c.customer_name,
+    ->     c.email
+    -> FROM Customers c
+    -> LEFT JOIN Charging_Sessions cs
+    -> ON c.customer_id = cs.customer_id
+    -> AND cs.session_date >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
+    -> WHERE cs.session_id IS NULL;
++-------------+---------------+-----------------+
+| customer_id | customer_name | email           |
++-------------+---------------+-----------------+
+|           1 | Rahul Sharma  | rahul@gmail.com |
+|           2 | Priya Reddy   | priya@gmail.com |
+|           3 | Aman Verma    | aman@gmail.com  |
+|           4 | Sneha Patel   | sneha@gmail.com |
++-------------+---------------+-----------------+
+4 rows in set (0.00 sec)
+
+mysql> -- 5. Find the charging station that generated the highest revenue.
+mysql> SELECT
+    ->     s.station_name,
+    ->     SUM(sd.units_consumed * sd.price_per_unit) AS Total_Revenue
+    -> FROM Charging_Stations s
+    -> JOIN Charging_Sessions cs
+    -> ON s.station_id = cs.station_id
+    -> JOIN Session_Details sd
+    -> ON cs.session_id = sd.session_id
+    -> GROUP BY s.station_id, s.station_name
+    -> ORDER BY Total_Revenue DESC
+    -> LIMIT 1;
++-------------------+---------------+
+| station_name      | Total_Revenue |
++-------------------+---------------+
+| EcoCharge Station |      864.0000 |
++-------------------+---------------+
+1 row in set (0.00 sec)
+
+mysql> -- 6. Display the top 3 customers based on total charging expenditure.
+mysql> SELECT
+    ->     c.customer_name,
+    ->     SUM(sd.units_consumed * sd.price_per_unit) AS Total_Expenditure
+    -> FROM Customers c
+    -> JOIN Charging_Sessions cs
+    -> ON c.customer_id = cs.customer_id
+    -> JOIN Session_Details sd
+    -> ON cs.session_id = sd.session_id
+    -> GROUP BY c.customer_id, c.customer_name
+    -> ORDER BY Total_Expenditure DESC
+    -> LIMIT 3;
++---------------+-------------------+
+| customer_name | Total_Expenditure |
++---------------+-------------------+
+| Sneha Patel   |          864.0000 |
+| Priya Reddy   |          600.0000 |
+| Rahul Sharma  |          390.0000 |
++---------------+-------------------+
+3 rows in set (0.00 sec)
+
+mysql> Terminal close -- exit!
